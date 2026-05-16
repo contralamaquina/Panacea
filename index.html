@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PANACEA - Gestor de Proyectos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Tema Oscuro - Cyberpunk */
+            --bg-primary: #0a0e27;
+            --bg-secondary: #1a1f3a;
+            --bg-tertiary: #252d47;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent-primary: #00d9ff;
+            --accent-secondary: #ff006e;
+            --accent-tertiary: #9d00ff;
+            --border-color: #00d9ff;
+            --success: #00ff88;
+            --warning: #ffaa00;
+            --error: #ff0055;
+        }
+
+        body.light-mode {
+            --bg-primary: #f5f1ed;
+            --bg-secondary: #e8ddf5;
+            --bg-tertiary: #d9cdc0;
+            --text-primary: #2c2416;
+            --text-secondary: #5c5450;
+            --accent-primary: #8b6f47;
+            --accent-secondary: #d4845c;
+            --accent-tertiary: #6b8e23;
+            --border-color: #c4b5a0;
+            --success: #6b8e23;
+            --warning: #d4845c;
+            --error: #c41e3a;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 217, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(157, 0, 255, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        body.light-mode::before {
+            background: 
+                linear-gradient(135deg, #8b7355 0%, #a0826d 25%, #6b5344 50%, #8b6f47 75%, #a0826d 100%),
+                radial-gradient(ellipse at 20% 80%, rgba(107, 142, 35, 0.2) 0%, transparent 40%),
+                radial-gradient(ellipse at 80% 20%, rgba(212, 132, 92, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+            background-size: 400% 400%, 100% 100%, 100% 100%;
+            animation: backgroundShift 15s ease infinite;
+        }
+
+        @keyframes backgroundShift {
+            0% { background-position: 0% 50%, 0% 0%, 0% 0%; }
+            50% { background-position: 100% 50%, 0% 0%, 0% 0%; }
+            100% { background-position: 0% 50%, 0% 0%, 0% 0%; }
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+            gap: 0;
+        }
+
+        .sidebar {
+            background-color: var(--bg-secondary);
+            border-right: 2px solid var(--border-color);
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset -10px 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar.light-mode {
+            box-shadow: inset -10px 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-primary);
+            text-shadow: 0 0 10px var(--accent-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        body.light-mode .logo {
+            text-shadow: none;
+            color: var(--accent-primary);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex: 1;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+            background-color: var(--bg-tertiary);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-tertiary);
+            border-left-color: var(--accent-primary);
+            color: var(--text-primary);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background-color: rgba(0, 217, 255, 0.1);
+            border-left-color: var(--accent-primary);
+            color: var(--accent-primary);
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.2);
+        }
+
+        body.light-mode .nav-item.active {
+            background-color: rgba(139, 111, 71, 0.2);
+            box-shadow: none;
+        }
+
+        .theme-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .theme-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .theme-btn.active {
+            background-color: var(--accent-primary);
+            color: var(--bg-primary);
+            box-shadow: 0 0 10px var(--accent-primary);
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: var(--bg-secondary);
+            border-bottom: 2px solid var(--border-color);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: var(--accent-primary);
+            text-shadow: 0 0 10px var(--accent-primary);
+        }
+
+        body.light-mode .header h1 {
+            text-shadow: none;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-primary);
+            color: var(--bg-primary);
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.5);
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 217, 255, 0.8);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--accent-tertiary);
+            transform: scale(1.05);
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: var(--bg-primary);
+        }
+
+        .btn-warning:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--warning);
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 1400px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.2);
+        }
+
+        body.light-mode .card:hover {
+            box-shadow: 0 10px 30px rgba(139, 111, 71, 0.2);
+        }
+
+        .card h2 {
+            color: var(--accent-primary);
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid var(--accent-primary);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+            background-color: rgba(0, 217, 255, 0.05);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .projects-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .project-item {
+            background-color: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .project-item:hover {
+            transform: translateX(10px);
+            background-color: rgba(255, 0, 110, 0.1);
+        }
+
+        .project-item.omg {
+            border-left-color: #ff6b6b;
+        }
+
+        .project-item.alec {
+            border-left-color: #4ecdc4;
+        }
+
+        .project-item.diseño {
+            border-left-color: #95e1d3;
+        }
+
+        .project-info {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .project-info h3 {
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .project-info p {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .project-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-delete {
+            background-color: var(--error);
+            color: white;
+        }
+
+        .btn-delete:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 10px var(--error);
+        }
+
+        .files-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            background-color: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-tertiary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .file-name {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .file-type {
+            background-color: var(--accent-tertiary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 10px;
+            margin-left: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-primary);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            color: var(--accent-primary);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border: 2px solid var(--accent-primary);
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.4);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--accent-primary);
+            padding-bottom: 15px;
+        }
+
+        .modal-header h2 {
+            color: var(--accent-primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--accent-primary);
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            transform: rotate(90deg);
+            text-shadow: 0 0 10px var(--accent-primary);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status-badge.connected {
+            background-color: var(--success);
+            color: var(--bg-primary);
+        }
+
+        .status-badge.disconnected {
+            background-color: var(--error);
+            color: white;
+        }
+
+        .info-box {
+            background-color: rgba(0, 217, 255, 0.1);
+            border-left: 3px solid var(--accent-primary);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        body.light-mode .info-box {
+            background-color: rgba(139, 111, 71, 0.1);
+            border-left-color: var(--accent-primary);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+                position: absolute;
+                left: 0;
+                top: 0;
+                height: 100%;
+                z-index: 999;
+                width: 250px;
+            }
+
+            .sidebar.open {
+                display: flex;
+            }
+
+            .content {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+
+            .header {
+                padding: 15px;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card, .project-item, .file-item {
+            animation: fadeIn 0.5s ease;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state p {
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .connection-test {
+            background-color: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+            max-height: 150px;
+            overflow-y: auto;
+            border-left: 3px solid var(--accent-tertiary);
+        }
+
+        .connection-test.success {
+            border-left-color: var(--success);
+            color: var(--success);
+        }
+
+        .connection-test.error {
+            border-left-color: var(--error);
+            color: var(--error);
+        }
+
+        .project-category-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            background-color: rgba(0, 217, 255, 0.2);
+            color: var(--accent-primary);
+            border-radius: 12px;
+            font-size: 10px;
+            margin-top: 5px;
+        }
+
+        .back-btn {
+            background-color: var(--accent-tertiary);
+            color: white;
+        }
+
+        .back-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 10px var(--accent-tertiary);
+        }
+
+        .project-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .project-header-icon {
+            font-size: 48px;
+        }
+
+        .project-header-info h2 {
+            font-size: 32px;
+            color: var(--accent-primary);
+            margin-bottom: 5px;
+        }
+
+        .project-header-info p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .file-card {
+            background-color: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid var(--accent-tertiary);
+            transition: all 0.3s ease;
+        }
+
+        .file-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.2);
+        }
+
+        .file-card h4 {
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+
+        .file-card p {
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo" onclick="goToDashboard()">
+                ⚗️ PANACEA
+            </div>
+
+            <nav class="nav-menu">
+                <div class="nav-item active" onclick="showSection('dashboard')">
+                    📊 Dashboard
+                </div>
+                <div class="nav-item" onclick="showSection('proyectos')">
+                    📁 Mis Proyectos
+                </div>
+                <div class="nav-item" onclick="showSection('archivos')">
+                    📎 Inventario
+                </div>
+                <div class="nav-item" onclick="showSection('estadisticas')">
+                    📈 Estadísticas
+                </div>
+                <div class="nav-item" onclick="showSection('configuracion')">
+                    ⚙️ Configuración
+                </div>
+            </nav>
+
+            <div class="theme-controls">
+                <button class="theme-btn active" onclick="setTheme('dark')" id="darkThemeBtn">🌙 Oscuro</button>
+                <button class="theme-btn" onclick="setTheme('light')" id="lightThemeBtn">☀️ Claro</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div id="backButtonContainer" style="display: none;">
+                        <button class="btn btn-secondary back-btn" onclick="goToDashboard()">← Volver</button>
+                    </div>
+                    <h1 id="sectionTitle">Dashboard</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="newProjectBtn" onclick="openModal('projectModal')">
+                        ➕ Nuevo Proyecto
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content" id="content">
+                <!-- Dashboard Section -->
+                <section id="dashboard-section" class="section" style="grid-column: 1 / -1;">
+                    <div class="card">
+                        <h2>Bienvenido a PANACEA</h2>
+                        <p style="margin-bottom: 20px; color: var(--text-secondary);">Tu plataforma completa para gestionar y organizar todos tus proyectos en un solo lugar.</p>
+                        
+                        <div class="stats">
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalProjects">0</div>
+                                <div class="stat-label">Proyectos</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalFiles">0</div>
+                                <div class="stat-label">Archivos</div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="openModal('projectModal')" style="width: 100%; margin-top: 20px;">
+                            Crear tu primer proyecto
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <h2>Proyectos Recientes</h2>
+                        <div id="recentProjects" class="projects-list">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📭</div>
+                                <p>No hay proyectos aún. ¡Crea uno para empezar!</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Proyectos Section -->
+                <section id="proyectos-section" class="section" style="display: none; grid-column: 1 / -1;">
+                    <div class="card">
+                        <h2>Mis Proyectos</h2>
+                        <button class="btn btn-primary" onclick="openModal('projectModal')" style="margin-bottom: 20px; width: 100%;">
+                            ➕ Nuevo Proyecto
+                        </button>
+                        <div id="projectsList" class="projects-list">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📁</div>
+                                <p>No hay proyectos. Crea uno para comenzar.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Archivos Section -->
+                <section id="archivos-section" class="section" style="display: none; grid-column: 1 / -1;">
+                    <div class="card">
+                        <h2>Inventario de Archivos</h2>
+                        <button class="btn btn-primary" onclick="openModal('fileModal')" style="margin-bottom: 20px; width: 100%;">
+                            ➕ Agregar Archivo
+                        </button>
+                        <div id="allFilesList" class="files-list">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📎</div>
+                                <p>No hay archivos en el inventario.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Estadísticas Section -->
+                <section id="estadisticas-section" class="section" style="display: none; grid-column: 1 / -1;">
+                    <div class="card">
+                        <h2>Estadísticas Generales</h2>
+                        <div class="stats" style="grid-template-columns: repeat(4, 1fr);">
+                            <div class="stat-card">
+                                <div class="stat-number" id="statProjects">0</div>
+                                <div class="stat-label">Proyectos</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="statFiles">0</div>
+                                <div class="stat-label">Archivos</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="statLinks">0</div>
+                                <div class="stat-label">Links</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="statImages">0</div>
+                                <div class="stat-label">Imágenes</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Configuración Section -->
+                <section id="configuracion-section" class="section" style="display: none; grid-column: 1 / -1;">
+                    <div class="card">
+                        <h2>Configuración General</h2>
+                        <div class="form-group">
+                            <label>Nombre de Usuario</label>
+                            <input type="text" id="username" placeholder="Tu nombre de usuario" value="Usuario PANACEA">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="email" placeholder="tu@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Tema Preferido</label>
+                            <select id="themePreference">
+                                <option value="dark">🌙 Oscuro (Cyberpunk)</option>
+                                <option value="light">☀️ Claro (Bosque)</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="saveSettings()" style="width: 100%; margin-top: 20px;">
+                            💾 Guardar Configuración
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <h2>⚡ Conectar Supabase</h2>
+                        <div class="info-box">
+                            📌 Aquí puedes conectar PANACEA con tu base de datos Supabase para sincronizar todos tus proyectos y archivos en la nube.
+                        </div>
+
+                        <div class="form-group">
+                            <label>URL de Supabase</label>
+                            <input 
+                                type="text" 
+                                id="supabaseUrl" 
+                                placeholder="https://xxxxx.supabase.co"
+                                value=""
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label>Clave API (anon/public)</label>
+                            <input 
+                                type="password" 
+                                id="supabaseKey" 
+                                placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                                value=""
+                            >
+                        </div>
+
+                        <button class="btn btn-warning" onclick="testSupabaseConnection()" style="width: 100%; margin-top: 15px;">
+                            🔗 Probar Conexión
+                        </button>
+
+                        <button class="btn btn-primary" onclick="saveSupabaseConfig()" style="width: 100%; margin-top: 10px;">
+                            💾 Guardar Configuración Supabase
+                        </button>
+
+                        <div id="connectionTest"></div>
+                    </div>
+                </section>
+
+                <!-- Project Detail Section -->
+                <section id="project-detail-section" class="section" style="display: none; grid-column: 1 / -1;">
+                    <div class="card">
+                        <div class="project-header">
+                            <div class="project-header-icon" id="projectDetailIcon">📂</div>
+                            <div class="project-header-info">
+                                <h2 id="projectDetailName">Proyecto</h2>
+                                <p id="projectDetailDescription">Descripción del proyecto</p>
+                                <span class="project-category-badge" id="projectDetailCategory">General</span>
+                            </div>
+                        </div>
+
+                        <div class="stats">
+                            <div class="stat-card">
+                                <div class="stat-number" id="projectFileCount">0</div>
+                                <div class="stat-label">Archivos</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="projectCreatedDate">-</div>
+                                <div class="stat-label">Creado</div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="openFileModalForProject()" style="width: 100%; margin-bottom: 20px;">
+                            ➕ Agregar Archivo
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <h2>Archivos del Proyecto</h2>
+                        <div id="projectFilesContainer">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📎</div>
+                                <p>No hay archivos en este proyecto. ¡Agrega uno para empezar!</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal - Nuevo Proyecto -->
+    <div id="projectModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Crear Nuevo Proyecto</h2>
+                <button class="close-btn" onclick="closeModal('projectModal')">✕</button>
+            </div>
+            <form onsubmit="createProject(event)">
+                <div class="form-group">
+                    <label>Nombre del Proyecto</label>
+                    <input type="text" id="projectName" placeholder="Ej: Mi App Web" required>
+                </div>
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <textarea id="projectDescription" placeholder="Describe tu proyecto..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Cliente/Categoría</label>
+                    <input type="text" id="projectCategory" placeholder="Ej: Personal, Cliente X...">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px;">
+                    ✨ Crear Proyecto
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal - Agregar Archivo -->
+    <div id="fileModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Agregar Archivo</h2>
+                <button class="close-btn" onclick="closeModal('fileModal')">✕</button>
+            </div>
+            <form onsubmit="addFile(event)">
+                <div class="form-group">
+                    <label>Proyecto</label>
+                    <select id="fileProject" required>
+                        <option value="">Selecciona un proyecto...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nombre del Archivo</label>
+                    <input type="text" id="fileName" placeholder="Ej: screenshot.png" required>
+                </div>
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select id="fileType" required>
+                        <option value="imagen">📷 Imagen</option>
+                        <option value="texto">📝 Texto</option>
+                        <option value="link">🔗 Link</option>
+                        <option value="documento">📄 Documento</option>
+                        <option value="otro">📦 Otro</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Contenido/URL</label>
+                    <textarea id="fileContent" placeholder="Pega el link o contenido..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px;">
+                    📎 Agregar Archivo
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // DEFAULT PROJECTS DATA
+        // ============================================
+        const DEFAULT_PROJECTS = [
+            {
+                id: 1,
+                name: "OtroMundo Suculentas",
+                description: "E-commerce y gestión de plantas suculentas. Catálogo, pedidos, logística.",
+                category: "Negocios",
+                icon: "🌱",
+                createdAt: new Date().toLocaleDateString()
+            },
+            {
+                id: 2,
+                name: "Ale Técnico Informático",
+                description: "Servicio técnico de reparación y mantenimiento de computadoras. Gestión de tickets y clientes.",
+                category: "Servicios",
+                icon: "💻",
+                createdAt: new Date().toLocaleDateString()
+            },
+            {
+                id: 3,
+                name: "Diseño y Desarrollo App & Web",
+                description: "Agencia de desarrollo: aplicaciones móviles, sitios web y soluciones digital.",
+                category: "Agencia",
+                icon: "🎨",
+                createdAt: new Date().toLocaleDateString()
+            }
+        ];
+
+        // ============================================
+        // DATA MANAGER
+        // ============================================
+        class DataManager {
+            constructor() {
+                this.initializeDefaults();
+                this.projects = this.loadProjects();
+                this.files = this.loadFiles();
+            }
+
+            initializeDefaults() {
+                const hasInitialized = localStorage.getItem('panacea_initialized');
+                if (!hasInitialized) {
+                    localStorage.setItem('panacea_projects', JSON.stringify(DEFAULT_PROJECTS));
+                    localStorage.setItem('panacea_initialized', 'true');
+                }
+            }
+
+            loadProjects() {
+                return JSON.parse(localStorage.getItem('panacea_projects')) || [];
+            }
+
+            saveProjects() {
+                localStorage.setItem('panacea_projects', JSON.stringify(this.projects));
+            }
+
+            loadFiles() {
+                return JSON.parse(localStorage.getItem('panacea_files')) || [];
+            }
+
+            saveFiles() {
+                localStorage.setItem('panacea_files', JSON.stringify(this.files));
+            }
+
+            addProject(project) {
+                project.id = Date.now();
+                project.createdAt = new Date().toLocaleDateString();
+                this.projects.unshift(project);
+                this.saveProjects();
+                return project;
+            }
+
+            deleteProject(id) {
+                this.projects = this.projects.filter(p => p.id !== id);
+                this.files = this.files.filter(f => f.projectId !== id);
+                this.saveProjects();
+                this.saveFiles();
+            }
+
+            addFile(file) {
+                file.id = Date.now();
+                file.createdAt = new Date().toLocaleDateString();
+                this.files.unshift(file);
+                this.saveFiles();
+                return file;
+            }
+
+            deleteFile(id) {
+                this.files = this.files.filter(f => f.id !== id);
+                this.saveFiles();
+            }
+
+            getProjectFiles(projectId) {
+                return this.files.filter(f => f.projectId === projectId);
+            }
+
+            getProjectById(id) {
+                return this.projects.find(p => p.id === id);
+            }
+        }
+
+        const dm = new DataManager();
+        let currentProjectId = null;
+
+        // ============================================
+        // THEME MANAGEMENT
+        // ============================================
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                document.body.classList.remove('light-mode');
+                document.getElementById('darkThemeBtn').classList.add('active');
+                document.getElementById('lightThemeBtn').classList.remove('active');
+            } else {
+                document.body.classList.add('light-mode');
+                document.getElementById('lightThemeBtn').classList.add('active');
+                document.getElementById('darkThemeBtn').classList.remove('active');
+            }
+            localStorage.setItem('panacea_theme', theme);
+        }
+
+        const savedTheme = localStorage.getItem('panacea_theme') || 'dark';
+        setTheme(savedTheme);
+
+        // ============================================
+        // MODAL FUNCTIONS
+        // ============================================
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal(modal.id);
+            });
+        });
+
+        // ============================================
+        // SECTION NAVIGATION
+        // ============================================
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+
+            document.getElementById(`${sectionName}-section`).style.display = 'grid';
+            event.target.classList.add('active');
+
+            const titles = {
+                dashboard: '📊 Dashboard',
+                proyectos: '📁 Mis Proyectos',
+                archivos: '📎 Inventario',
+                estadisticas: '📈 Estadísticas',
+                configuracion: '⚙️ Configuración'
+            };
+            document.getElementById('sectionTitle').textContent = titles[sectionName];
+            document.getElementById('backButtonContainer').style.display = 'none';
+            document.getElementById('newProjectBtn').style.display = 'block';
+            currentProjectId = null;
+
+            if (sectionName === 'dashboard') {
+                updateDashboard();
+            } else if (sectionName === 'proyectos') {
+                updateProjectsList();
+            } else if (sectionName === 'archivos') {
+                updateAllFilesList();
+            } else if (sectionName === 'estadisticas') {
+                updateStatistics();
+            } else if (sectionName === 'configuracion') {
+                loadSettings();
+            }
+        }
+
+        // ============================================
+        // PROJECT DETAIL VIEW
+        // ============================================
+        function openProjectDetail(projectId) {
+            const project = dm.getProjectById(projectId);
+            if (!project) return;
+
+            currentProjectId = projectId;
+
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+
+            // Show project detail section
+            document.getElementById('project-detail-section').style.display = 'grid';
+
+            // Update header
+            document.getElementById('sectionTitle').textContent = `${project.icon} ${project.name}`;
+            document.getElementById('backButtonContainer').style.display = 'block';
+            document.getElementById('newProjectBtn').style.display = 'none';
+
+            // Update project details
+            document.getElementById('projectDetailIcon').textContent = project.icon;
+            document.getElementById('projectDetailName').textContent = project.name;
+            document.getElementById('projectDetailDescription').textContent = project.description;
+            document.getElementById('projectDetailCategory').textContent = project.category;
+
+            const projectFiles = dm.getProjectFiles(projectId);
+            document.getElementById('projectFileCount').textContent = projectFiles.length;
+            document.getElementById('projectCreatedDate').textContent = project.createdAt;
+
+            // Update files display
+            updateProjectFiles();
+
+            // Hide nav items active state
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        }
+
+        function updateProjectFiles() {
+            const projectFiles = dm.getProjectFiles(currentProjectId);
+            const container = document.getElementById('projectFilesContainer');
+
+            if (projectFiles.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📎</div>
+                        <p>No hay archivos en este proyecto. ¡Agrega uno para empezar!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="files-grid">
+                    ${projectFiles.map(file => `
+                        <div class="file-card">
+                            <h4>${file.name}</h4>
+                            <p>${file.content}</p>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span class="file-type">${file.type}</span>
+                                <button class="btn-small btn-delete" onclick="deleteFile(${file.id}); updateProjectFiles();">✕</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function goToDashboard() {
+            currentProjectId = null;
+            showSection('dashboard');
+        }
+
+        function openFileModalForProject() {
+            document.getElementById('fileProject').value = currentProjectId;
+            openModal('fileModal');
+        }
+
+        // ============================================
+        // PROJECT MANAGEMENT
+        // ============================================
+        function createProject(e) {
+            e.preventDefault();
+            const project = {
+                name: document.getElementById('projectName').value,
+                description: document.getElementById('projectDescription').value,
+                category: document.getElementById('projectCategory').value,
+                icon: '📂'
+            };
+            dm.addProject(project);
+            closeModal('projectModal');
+            document.querySelector('#projectModal form').reset();
+            updateProjectsList();
+            updateDashboard();
+            updateFileProjectSelect();
+        }
+
+        function deleteProject(id, event) {
+            event.stopPropagation();
+            if (confirm('¿Eliminar este proyecto y sus archivos?')) {
+                dm.deleteProject(id);
+                updateProjectsList();
+                updateDashboard();
+                updateFileProjectSelect();
+            }
+        }
+
+        // ============================================
+        // FILE MANAGEMENT
+        // ============================================
+        function addFile(e) {
+            e.preventDefault();
+            const file = {
+                projectId: parseInt(document.getElementById('fileProject').value),
+                name: document.getElementById('fileName').value,
+                type: document.getElementById('fileType').value,
+                content: document.getElementById('fileContent').value
+            };
+            dm.addFile(file);
+            closeModal('fileModal');
+            document.querySelector('#fileModal form').reset();
+
+            if (currentProjectId) {
+                updateProjectFiles();
+                document.getElementById('projectFileCount').textContent = dm.getProjectFiles(currentProjectId).length;
+            } else {
+                updateAllFilesList();
+                updateProjectsList();
+                updateDashboard();
+            }
+            updateFileProjectSelect();
+        }
+
+        function deleteFile(id) {
+            if (confirm('¿Eliminar este archivo?')) {
+                dm.deleteFile(id);
+            }
+        }
+
+        // ============================================
+        // UPDATE UI FUNCTIONS
+        // ============================================
+        function updateProjectsList() {
+            const container = document.getElementById('projectsList');
+            if (dm.projects.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📁</div><p>No hay proyectos. Crea uno para comenzar.</p></div>';
+                return;
+            }
+
+            container.innerHTML = dm.projects.map(project => `
+                <div class="project-item ${project.id <= 3 ? (project.id === 1 ? 'omg' : project.id === 2 ? 'alec' : 'diseño') : ''}" onclick="openProjectDetail(${project.id})">
+                    <div class="project-info">
+                        <h3>${project.icon || '📂'} ${project.name}</h3>
+                        <p>${project.description || 'Sin descripción'}</p>
+                        <div>
+                            <span class="project-category-badge">${project.category || 'General'}</span>
+                        </div>
+                        <p style="font-size: 10px; margin-top: 8px; color: var(--text-secondary);">📁 ${dm.getProjectFiles(project.id).length} archivos | ${project.createdAt}</p>
+                    </div>
+                    <div class="project-actions">
+                        <button class="btn-small btn-delete" onclick="deleteProject(${project.id}, event)">Eliminar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateAllFilesList() {
+            const container = document.getElementById('allFilesList');
+            if (dm.files.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📎</div><p>No hay archivos en el inventario.</p></div>';
+                return;
+            }
+
+            container.innerHTML = dm.files.map(file => {
+                const project = dm.projects.find(p => p.id === file.projectId);
+                return `
+                    <div class="file-item">
+                        <div class="file-name">
+                            <strong>${file.name}</strong><br>
+                            <span style="color: var(--text-secondary); font-size: 11px;">📁 ${project?.name || 'Proyecto desconocido'}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span class="file-type">${file.type}</span>
+                            <button class="btn-small btn-delete" onclick="deleteFile(${file.id}); updateAllFilesList();">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateDashboard() {
+            document.getElementById('totalProjects').textContent = dm.projects.length;
+            document.getElementById('totalFiles').textContent = dm.files.length;
+
+            const recentContainer = document.getElementById('recentProjects');
+            if (dm.projects.length === 0) {
+                recentContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><p>No hay proyectos aún. ¡Crea uno para empezar!</p></div>';
+                return;
+            }
+
+            recentContainer.innerHTML = dm.projects.slice(0, 3).map(project => `
+                <div class="project-item ${project.id <= 3 ? (project.id === 1 ? 'omg' : project.id === 2 ? 'alec' : 'diseño') : ''}" onclick="openProjectDetail(${project.id})" style="cursor: pointer;">
+                    <div class="project-info">
+                        <h3>${project.icon || '📂'} ${project.name}</h3>
+                        <p style="font-size: 11px;">📁 ${dm.getProjectFiles(project.id).length} archivos • ${project.category}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStatistics() {
+            document.getElementById('statProjects').textContent = dm.projects.length;
+            document.getElementById('statFiles').textContent = dm.files.length;
+            document.getElementById('statLinks').textContent = dm.files.filter(f => f.type === 'link').length;
+            document.getElementById('statImages').textContent = dm.files.filter(f => f.type === 'imagen').length;
+        }
+
+        function updateFileProjectSelect() {
+            const select = document.getElementById('fileProject');
+            select.innerHTML = '<option value="">Selecciona un proyecto...</option>' + 
+                dm.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+        }
+
+        // ============================================
+        // SETTINGS
+        // ============================================
+        function saveSettings() {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const theme = document.getElementById('themePreference').value;
+
+            localStorage.setItem('panacea_username', username);
+            localStorage.setItem('panacea_email', email);
+            setTheme(theme);
+
+            alert('⚙️ Configuración guardada correctamente');
+        }
+
+        function loadSettings() {
+            document.getElementById('username').value = localStorage.getItem('panacea_username') || 'Usuario PANACEA';
+            document.getElementById('email').value = localStorage.getItem('panacea_email') || '';
+            document.getElementById('themePreference').value = savedTheme;
+            document.getElementById('supabaseUrl').value = localStorage.getItem('supabase_url') || '';
+            document.getElementById('supabaseKey').value = localStorage.getItem('supabase_key') || '';
+        }
+
+        async function testSupabaseConnection() {
+            const url = document.getElementById('supabaseUrl').value;
+            const key = document.getElementById('supabaseKey').value;
+            const testDiv = document.getElementById('connectionTest');
+
+            testDiv.innerHTML = '⏳ Probando conexión...';
+            testDiv.className = 'connection-test';
+
+            try {
+                const response = await fetch(`${url}/rest/v1/`, {
+                    headers: {
+                        'apikey': key,
+                        'Authorization': `Bearer ${key}`
+                    }
+                });
+
+                if (response.ok || response.status === 404) {
+                    testDiv.innerHTML = '✅ Conexión exitosa con Supabase!';
+                    testDiv.classList.add('success');
+                } else {
+                    testDiv.innerHTML = `❌ Error: ${response.status}`;
+                    testDiv.classList.add('error');
+                }
+            } catch (error) {
+                testDiv.innerHTML = `❌ Error: ${error.message}`;
+                testDiv.classList.add('error');
+            }
+        }
+
+        function saveSupabaseConfig() {
+            const url = document.getElementById('supabaseUrl').value.trim();
+            const key = document.getElementById('supabaseKey').value.trim();
+
+            if (!url || !key) {
+                alert('⚠️ Por favor completa ambos campos');
+                return;
+            }
+
+            localStorage.setItem('supabase_url', url);
+            localStorage.setItem('supabase_key', key);
+            alert('✅ Configuración de Supabase guardada correctamente');
+        }
+
+        // Initialize
+        loadSettings();
+        updateProjectsList();
+        updateDashboard();
+        updateFileProjectSelect();
+    </script>
+</body>
+</html>
